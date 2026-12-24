@@ -1,8 +1,8 @@
 # Marietta Office: interactive 3D point cloud
 
-## [Open the interactive 3D viewer](https://YOUR-USERNAME.github.io/marietta-office-pointcloud/)
+## [Open the interactive 3D viewer](https://pranti-debnath.github.io/marietta-office-pointcloud/)
 
-[![Preview of the point cloud](docs/preview.png)](https://YOUR-USERNAME.github.io/marietta-office-pointcloud/)
+[![Preview of the point cloud](docs/preview.png)](https://pranti-debnath.github.io/marietta-office-pointcloud/)
 
 Runs in any modern web browser. Nothing to install.
 

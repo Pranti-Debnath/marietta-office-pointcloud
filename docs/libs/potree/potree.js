@@ -66356,6 +66356,35 @@ void main() {
 
 	// let loadedNodes = new Set();
 
+	// Local fix: GitHub Pages answers "400 Bad Request" to Potree's original range requests.
+	// Ask for the byte range without the extra content-type header. If the server still
+	// refuses, download the file once and cut the needed piece out of it.
+	const wholeFiles = new Map();
+	async function fetchByteRange(url, first, last){
+		first = Number(first);
+		last = Number(last);
+
+		if(!wholeFiles.has(url)){
+			const response = await fetch(url, {headers: {'Range': `bytes=${first}-${last}`}});
+			if(response.status === 206){
+				return response;
+			}
+			if(!wholeFiles.has(url)){
+				const whole = (response.status === 200 ? Promise.resolve(response) : fetch(url)).then(r => {
+					if(!r.ok){
+						throw new Error(`could not load ${url}: ${r.status}`);
+					}
+					return r.arrayBuffer();
+				});
+				whole.catch(() => wholeFiles.delete(url));
+				wholeFiles.set(url, whole);
+			}
+		}
+
+		const buffer = await wholeFiles.get(url);
+		return new Response(buffer.slice(first, last + 1));
+	}
+
 	class NodeLoader{
 
 		constructor(url){
@@ -66397,12 +66426,7 @@ void main() {
 					buffer = new ArrayBuffer(0);
 					console.warn(`loaded node with 0 bytes: ${node.name}`);
 				}else {
-					let response = await fetch(urlOctree, {
-						headers: {
-							'content-type': 'multipart/byteranges',
-							'Range': `bytes=${first}-${last}`,
-						},
-					});
+					let response = await fetchByteRange(urlOctree, first, last);
 
 					buffer = await response.arrayBuffer();
 				}
@@ -66594,12 +66618,7 @@ void main() {
 			let first = hierarchyByteOffset;
 			let last = first + hierarchyByteSize - 1n;
 
-			let response = await fetch(hierarchyPath, {
-				headers: {
-					'content-type': 'multipart/byteranges',
-					'Range': `bytes=${first}-${last}`,
-				},
-			});
+			let response = await fetchByteRange(hierarchyPath, first, last);
 
 
 
